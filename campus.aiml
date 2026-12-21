@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<aiml version="1.0">
+<meta name="language" content="en"/>
+
+<category>
+    <pattern>LIBRARY HOURS</pattern>
+    <template>The central library is generally open on working days (typical hours are published on the institute site). Full details: http://mctrgit.ac.in/library.php</template>
+</category>
+<category>
+    <pattern>HOSTEL</pattern>
+    <template>For hostel eligibility, fees, and application procedure, refer to the Admissions / Student welfare section on https://www.mctrgit.ac.in/admissions.php</template>
+</category>
+<category>
+    <pattern>SCHOLARSHIP</pattern>
+    <template>Government and institutional scholarships are subject to current rules. Check the admissions office page and notices on https://www.mctrgit.ac.in/</template>
+</category>
+<category>
+    <pattern>EXAM TIME TABLE</pattern>
+    <template>Exam schedules are published by the examination cell. Watch the official notices on https://www.mctrgit.ac.in/</template>
+</category>
+<category>
+    <pattern>ATTENDANCE</pattern>
+    <template>Attendance rules follow university and institute norms. Contact your department office for your specific record.</template>
+</category>
+<category>
+    <pattern>ANTI RAGGING</pattern>
+    <template>Ragging is strictly prohibited. Report concerns immediately to the anti-ragging committee via the contact page: https://www.mctrgit.ac.in/contactus.php</template>
+</category>
+<category>
+    <pattern>GRIEVANCE</pattern>
+    <template>For grievances, use official channels listed on the institute website (contact page and notices).</template>
+</category>
+<category>
+    <pattern>ALUMNI</pattern>
+    <template>Alumni-related updates are shared on the official site and department pages. See https://www.mctrgit.ac.in/</template>
+</category>
+</aiml>

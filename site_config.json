@@ -1,0 +1,25 @@
+{
+  "announcement": "",
+  "disclaimer": "Automated answers may be incomplete or outdated. Always confirm fees, deadlines, and policies on the official college website before taking action.",
+  "quick_links": [
+    { "label": "Official GCOEK Portal", "url": "https://www.gcoekolhapur.ac.in/" },
+    { "label": "Admissions Desk", "url": "https://www.gcoekolhapur.ac.in/" },
+    { "label": "Campus Location & Contact", "url": "https://www.gcoekolhapur.ac.in/" },
+    { "label": "Training & Placements", "url": "https://www.gcoekolhapur.ac.in/" },
+    { "label": "Official Academics Desk", "url": "https://www.gcoekolhapur.ac.in/" }
+  ],
+  "faq": [
+    {
+      "q": "How do I get a precise answer?",
+      "a": "Use the topic chips or keywords the bot knows (e.g. ADMISSIONS, MENU, COMPUTER SCIENCE). For natural language, configure an optional AI key or rely on quick replies for common questions."
+    },
+    {
+      "q": "Where are official notices and PDFs?",
+      "a": "On the institute website. The assistant only points to public pages—it does not replace the official site."
+    },
+    {
+      "q": "Is my chat stored?",
+      "a": "Messages stay in the server memory for your session. Download a transcript if you need a copy. Restarting the server clears sessions."
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+<aiml version="1.0">
+    <category>
+        <pattern>LOAD AIML B</pattern>
+        <template>
+            <learn>admission.aiml</learn>
+            <learn>academics.aiml</learn>
+            <learn>department.aiml</learn>
+            <learn>result.aiml</learn>
+            <learn>hi.aiml</learn>
+            <learn>rgit.aiml</learn>
+            <learn>campus.aiml</learn>
+            <learn>professional.aiml</learn>
+        </template>
+    </category>
+</aiml>

@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+
+{% block title %}Register - GCOEK Assistant{% endblock %}
+
+{% block content %}
+<div class="auth-card" style="max-width: 500px;">
+    <div class="auth-header">
+        <h1>Student Registration</h1>
+        <p>Join the GCOEK Virtual Assistant platform.</p>
+    </div>
+    
+    <form method="POST" action="{{ url_for('register') }}">
+        <div class="form-group">
+            <label for="username">Username</label>
+            <input type="text" id="username" name="username" required autofocus placeholder="e.g. jdoe123">
+        </div>
+        
+        <div class="form-group">
+            <label for="display_name">Full Name</label>
+            <input type="text" id="display_name" name="display_name" placeholder="John Doe">
+        </div>
+        
+        <div class="form-group">
+            <label for="roll_no">Roll Number</label>
+            <input type="text" id="roll_no" name="roll_no" placeholder="e.g. 52" required>
+        </div>
+
+        <div class="form-group">
+            <label for="department">Department</label>
+            <select id="department" name="department" style="width:100%; padding: 0.75rem 1rem; border-radius:8px; border:1px solid rgba(0,0,0,0.1); background:rgba(255,255,255,0.9); font-family:inherit;">
+                <option value="Artificial Intelligence and Data Science">Artificial Intelligence and Data Science</option>
+                <option value="Computer Science and Engineering">Computer Science and Engineering</option>
+                <option value="Electrical Engineering">Electrical Engineering</option>
+                <option value="Electronics and Telecommunication Engineering">Electronics and Telecommunication Engineering</option>
+                <option value="Mechanical and Automation Engineering">Mechanical and Automation Engineering</option>
+            </select>
+        </div>
+        
+        <div class="form-group">
+            <label for="academic_year">Academic Year</label>
+            <select id="academic_year" name="academic_year" style="width:100%; padding: 0.75rem 1rem; border-radius:8px; border:1px solid rgba(0,0,0,0.1); background:rgba(255,255,255,0.9); font-family:inherit;">
+                <option value="First Year">First Year (FE)</option>
+                <option value="Second Year">Second Year (SE)</option>
+                <option value="Third Year">Third Year (TE)</option>
+                <option value="Final Year">Final Year (BE)</option>
+            </select>
+        </div>
+        
+        <div class="form-group">
+            <label for="password">Password</label>
+            <div class="password-wrapper">
+                <input type="password" id="password" name="password" required placeholder="Create a strong password" class="password-input">
+                <button type="button" class="password-toggle-btn" aria-label="Toggle password visibility" tabindex="0">
+                    <i class="fa-regular fa-eye-slash"></i>
+                </button>
+            </div>
+            <!-- Dynamic Password Strength Indicator -->
+            <div id="strengthContainer" class="password-strength-container hidden">
+                <div class="strength-bar">
+                    <div id="strengthFill" class="strength-fill"></div>
+                </div>
+                <span id="strengthText" class="strength-text">Password Strength</span>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label for="confirm_password">Confirm Password</label>
+            <div class="password-wrapper">
+                <input type="password" id="confirm_password" name="confirm_password" required placeholder="Re-enter your password" class="password-input">
+                <button type="button" class="password-toggle-btn" aria-label="Toggle password visibility" tabindex="0">
+                    <i class="fa-regular fa-eye-slash"></i>
+                </button>
+            </div>
+            <!-- Real-time Matching validation feedback -->
+            <span id="matchText" class="match-text hidden"></span>
+        </div>
+        
+        <button type="submit" class="btn-block" id="btnRegisterSubmit">Sign Up As Student</button>
+    </form>
+    
+    <div class="auth-footer">
+        <p>Already have an account? <a href="{{ url_for('login_user_route') }}">Sign In</a></p>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="GCOEK Virtual Assistant — admissions, academics, and campus information." />
+  <title>GCOEK Assistant</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='chat.css') }}" />
+  <style>
+    /* Inline additions to keep DOM exact to JS requirements */
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body class="theme-dark">
+
+  <div id="announcementBanner" class="announcement hidden" role="status"></div>
+
+  <!-- Voice Assistant Overlay -->
+  <div id="voiceOverlay" class="voice-overlay hidden">
+    <div class="voice-container">
+      <div class="voice-orb" id="voiceOrb"></div>
+      <p id="voiceStatus">Tap to start</p>
+      <p id="voiceTranscript"></p>
+      
+      <div style="margin: 1.5rem 0; display: flex; gap: 0.5rem; justify-content: center; z-index: 1001;">
+         <button class="btn ghost lang-btn active" data-lang="en-IN">English</button>
+         <button class="btn ghost lang-btn" data-lang="hi-IN">हिन्दी</button>
+         <button class="btn ghost lang-btn" data-lang="mr-IN">मराठी</button>
+      </div>
+
+      <button type="button" class="btn ghost close-voice" id="btnCloseVoice" title="Exit Voice Mode">
+         <svg stroke="currentColor" fill="none" stroke-width="2" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" height="2em" width="2em"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="app" id="app">
+    <!-- Sidebar -->
+    <aside class="sidebar no-print" aria-label="Sidebar">
+      <button type="button" class="btn secondary" id="btnNewSession" style="margin-bottom: 1rem; justify-content: center; border: 1px solid rgba(255,255,255,0.2);">+ New chat</button>
+      
+      <div class="sidebar-section">
+        <h2>Topics</h2>
+        <div class="chips" id="topicChips"></div>
+      </div>
+
+      <div class="sidebar-section">
+        <h2>Admission FAQs</h2>
+        <div class="faq-list" id="faqMount" style="display:flex; flex-direction:column; gap:0.5rem;"></div>
+      </div>
+
+      <div class="sidebar-section">
+        <h2>Account</h2>
+        {% if user.is_authenticated %}
+          <a href="{{ url_for('study_dashboard') }}" class="btn secondary" style="text-decoration:none; margin-bottom:0.5rem; background:rgba(16, 163, 127, 0.1); border-color:var(--accent);">📚 Study Companion</a>
+            <a href="{{ url_for('logout') }}" class="btn secondary" style="text-decoration:none">Logout ({{ user.username }})</a>
+        {% else %}
+            <a href="{{ url_for('login_user_route') }}" class="btn secondary" style="text-decoration:none">Login</a>
+        {% endif %}
+      </div>
+
+      <div class="sidebar-section" style="margin-top: auto;">
+        <h2>Tools</h2>
+        <button type="button" class="btn ghost" id="btnTheme" style="width:100%; text-align:left;">Toggle theme</button>
+        <button type="button" class="btn ghost" id="btnClear" style="width:100%; text-align:left;">Clear chat</button>
+        <button type="button" class="btn ghost" id="btnExport" style="width:100%; text-align:left;">Export TXT</button>
+        <button type="button" class="btn ghost" id="btnAbout" style="width:100%; text-align:left;">About</button>
+        <div style="display:none;">
+          <button id="btnContrast"></button>
+          <button id="btnPrint"></button>
+          <button id="btnExportJson"></button>
+          <input id="transcriptSearch" />
+          <button id="btnShowNormalized"></button>
+          <input type="checkbox" id="optShowMeta" />
+          <ul id="quickLinks"></ul>
+          <div id="llmHint"></div>
+          <div id="metricsPanel">
+            <span id="mSession"></span><span id="mActive"></span><span id="mTotal"></span><span id="mRatings"></span>
+          </div>
+          <textarea id="feedbackText"></textarea><button id="btnFeedback"></button>
+          <p id="institution"></p>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Chat Area -->
+    <main class="main" role="main" aria-label="Chat conversation">
+      <header class="header no-print">
+        <div class="brand">
+          <span class="logo" aria-hidden="true">◆</span>
+          <h1>GCOEK Assistant</h1>
+        </div>
+        <div class="header-actions">
+          <span class="status" id="healthStatus" title="API health">●</span>
+        </div>
+      </header>
+
+      <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+      <button type="button" class="jump-latest no-print" id="jumpLatest" hidden>↓ Latest</button>
+      
+      <div class="messages" id="messages" aria-live="polite" aria-relevant="additions">
+        <!-- ChatGPT + Perplexity Welcome Dashboard -->
+        <div id="welcomeDashboard" class="welcome-dashboard">
+          <div class="welcome-header">
+            <h2>GCOEK AI Counselor</h2>
+            <p>Smart Admission & Campus Guidance Virtual Assistant</p>
+          </div>
+
+          <!-- Admission Quick Facts Banner -->
+          <div class="info-banner">
+            <span class="info-banner-icon">📝</span>
+            <div class="info-banner-text">
+              <h4>GCOEK Centralized Admissions (DTE Code: 6036)</h4>
+              <p>Admissions are conducted through CAP Rounds by the State Common Entrance Test Cell, Maharashtra. Our programmes are affiliated with Dr. Babasaheb Ambedkar Technological University (DBATU), Lonere.</p>
+            </div>
+          </div>
+
+          <!-- Suggested Quick Questions Section -->
+          <div>
+            <div class="dashboard-section-title">💡 Suggested Quick Questions</div>
+            <div class="suggestion-pills">
+              <button type="button" class="suggestion-pill" onclick="sendQuickMessage('What is the fee structure for first year B.Tech?')">🏦 B.Tech Fee Structures</button>
+              <button type="button" class="suggestion-pill" onclick="sendQuickMessage('What documents are required for admission?')">📂 Required Documents</button>
+              <button type="button" class="suggestion-pill" onclick="sendQuickMessage('How can I apply for MahaDBT scholarships?')">🎓 Scholarships & MahaDBT</button>
+              <button type="button" class="suggestion-pill" onclick="sendQuickMessage('Tell me about the central library and canteen facilities')">🏫 Campus Facilities</button>
+            </div>
+          </div>
+
+          <!-- Dynamic Department Explorer Section -->
+          <div>
+            <div class="dashboard-section-title">🎓 B.Tech Department Explorer</div>
+            <div class="dashboard-grid">
+              <div class="explorer-card" onclick="sendQuickMessage('Tell me about the Computer Science and Engineering department HOD, intake, and labs')">
+                <div>
+                  <h3>Computer Science & Engineering</h3>
+                  <p>Intake: 60 seats. Focuses on data structures, software engineering, databases, and advanced coding networks.</p>
+                </div>
+                <div class="card-action">Explore Branch ➔</div>
+              </div>
+              <div class="explorer-card" onclick="sendQuickMessage('Tell me about the Artificial Intelligence and Data Science department HOD, intake, and labs')">
+                <div>
+                  <h3>AI & Data Science</h3>
+                  <p>Intake: 60 seats. Specializes in neural learning, deep prediction modeling, ML, and Python analytics.</p>
+                </div>
+                <div class="card-action">Explore Branch ➔</div>
+              </div>
+              <div class="explorer-card" onclick="sendQuickMessage('Tell me about the Electrical Engineering and ENTC branches at GCOEK')">
+                <div>
+                  <h3>EE & Electronics (ENTC)</h3>
+                  <p>Intake: 60 seats each. Power systems, renewable smart grid energy, wireless networks, and IoT hardware.</p>
+                </div>
+                <div class="card-action">Explore Branches ➔</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Dynamic Campus Information Cards -->
+          <div>
+            <div class="dashboard-section-title">🚀 Campus Highlights & Accomplishments</div>
+            <div class="dashboard-grid">
+              <div class="explorer-card" onclick="sendQuickMessage('Tell me about GCOEK E-Cell IIT Bombay win and TPO placements')">
+                <div>
+                  <h3>TPO & IIT E-Cell Triumph</h3>
+                  <p>Our GCOEK Entrepreneurship Cell secured <strong>Runner-Up at IIT Bombay NEC 2025</strong>! Direct TPO internship pipelines.</p>
+                </div>
+                <div class="card-action">View Placements ➔</div>
+              </div>
+              <div class="explorer-card" onclick="sendQuickMessage('Tell me about the hostel facility and admissions at GCOEK')">
+                <div>
+                  <h3>Hostels & Campus Community</h3>
+                  <p>Subsidized on-campus living, highly active NSS drives, and Gymkhana athletic tournaments.</p>
+                </div>
+                <div class="card-action">Check Hostels ➔</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <form class="composer no-print" id="composer">
+        <div class="composer-inner">
+          <textarea
+            id="userMessage"
+            rows="1"
+            maxlength="2000"
+            placeholder="Message GCOEK Assistant..."
+            required
+            aria-label="Your message"
+          ></textarea>
+          
+          <button type="button" class="btn ghost" id="btnVoiceMode" aria-label="Start Voice Mode" title="Voice Mode">
+            <svg stroke="currentColor" fill="none" stroke-width="2" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" height="1.2em" width="1.2em" xmlns="http://www.w3.org/2000/svg"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>
+          </button>
+          
+          <button type="submit" class="btn primary" id="btnSend" aria-label="Send message">
+            <svg stroke="currentColor" fill="none" stroke-width="2" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+          </button>
+        </div>
+        <div class="composer-meta">
+          <span class="hint" id="footerDisclaimer">GCOEK Assistant can make mistakes. Consider verifying important information.</span>
+          <span class="hint" id="charCount" style="display:none;">0 / 2000</span>
+        </div>
+        <div class="composer-row"></div>
+      </form>
+    </main>
+  </div>
+
+  <dialog class="modal" id="aboutDialog">
+    <form method="dialog">
+      <h2>About GCOEK Assistant</h2>
+      <p id="aboutBody">A modern AI-powered assistant for Government College of Engineering, Kolhapur.</p>
+      <p class="version" id="aboutVersion"></p>
+      <p class="disclaimer-in-modal" id="aboutDisclaimer"></p>
+      <button type="submit" class="btn primary" style="width:100%; margin-top:1rem;">Close</button>
+    </form>
+  </dialog>
+
+  <dialog class="modal" id="normDialog">
+    <form method="dialog">
+      <h2>Details</h2>
+      <pre id="normBody"></pre>
+      <button type="submit" class="btn primary">Close</button>
+    </form>
+  </dialog>
+
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="{{ url_for('static', filename='chat.js') }}"></script>
+</body>
+</html>

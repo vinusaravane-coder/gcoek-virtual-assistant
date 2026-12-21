@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI&DS Syllabus Hub - GCOEK</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='chat.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='study.css') }}" />
+    <style>
+        :root {
+            --primary-indigo: #6366f1;
+            --primary-indigo-hover: #4f46e5;
+            --glass-bg: rgba(30, 41, 59, 0.7);
+            --card-glow: rgba(99, 102, 241, 0.15);
+        }
+
+        .syllabus-layout {
+            display: grid;
+            grid-template-columns: 280px 1fr;
+            min-height: 100vh;
+            background: #0f172a;
+            color: #f8fafc;
+        }
+
+        .syllabus-sidebar {
+            background: #1e293b;
+            border-right: 1px solid rgba(255,255,255,0.05);
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .syllabus-main {
+            padding: 2.5rem;
+            overflow-y: auto;
+            max-height: 100vh;
+        }
+
+        .search-container {
+            position: relative;
+            margin-bottom: 2rem;
+        }
+
+        .search-bar {
+            width: 100%;
+            padding: 0.9rem 1.2rem 0.9rem 2.8rem;
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 10px;
+            color: white;
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.15);
+        }
+
+        .search-bar:focus {
+            outline: none;
+            border-color: var(--primary-indigo);
+            box-shadow: 0 0 12px var(--card-glow);
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            opacity: 0.5;
+        }
+
+        .semester-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 3rem;
+        }
+
+        .sem-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255,255,255,0.05);
+            border-radius: 12px;
+            padding: 1.5rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .sem-card:hover {
+            transform: translateY(-5px);
+            border-color: var(--primary-indigo);
+            box-shadow: 0 8px 20px var(--card-glow);
+        }
+
+        .sem-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: linear-gradient(90deg, #6366f1, #a855f7);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .sem-card:hover::before, .sem-card.active::before {
+            opacity: 1;
+        }
+
+        .sem-card.active {
+            background: rgba(99, 102, 241, 0.1);
+            border-color: var(--primary-indigo);
+            box-shadow: 0 4px 15px var(--card-glow);
+        }
+
+        .sem-card h3 {
+            margin: 0 0 0.5rem 0;
+            font-size: 1.3rem;
+            color: white;
+        }
+
+        .sem-card p {
+            margin: 0;
+            font-size: 0.85rem;
+            color: #94a3b8;
+        }
+
+        .subject-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 3rem;
+        }
+
+        .subject-card {
+            background: rgba(30, 41, 59, 0.5);
+            border: 1px solid rgba(255,255,255,0.05);
+            border-radius: 10px;
+            padding: 1.25rem;
+            cursor: pointer;
+            transition: all 0.25s ease;
+        }
+
+        .subject-card:hover {
+            background: rgba(30, 41, 59, 0.8);
+            border-color: rgba(255,255,255,0.15);
+            transform: scale(1.02);
+        }
+
+        .subject-card.active {
+            background: rgba(99, 102, 241, 0.08);
+            border-color: rgba(99, 102, 241, 0.3);
+        }
+
+        .subject-card h4 {
+            margin: 0 0 0.5rem 0;
+            font-size: 1.1rem;
+            color: #f1f5f9;
+        }
+
+        .subject-meta {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.75rem;
+            color: #64748b;
+            font-family: monospace;
+            border-top: 1px dashed rgba(255,255,255,0.05);
+            padding-top: 0.5rem;
+            margin-top: 0.5rem;
+        }
+
+        .subject-meta span {
+            background: rgba(15, 23, 42, 0.4);
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+
+        .syllabus-details-area {
+            background: var(--glass-bg);
+            border: 1px solid rgba(255,255,255,0.05);
+            border-radius: 14px;
+            padding: 2.5rem;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.2);
+            animation: fadeIn 0.4s ease;
+        }
+
+        .details-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            padding-bottom: 1.5rem;
+            margin-bottom: 2rem;
+            gap: 1.5rem;
+        }
+
+        .details-header h2 {
+            margin: 0 0 0.5rem 0;
+            font-size: 1.8rem;
+            color: white;
+        }
+
+        .btn-download {
+            background: var(--primary-indigo);
+            color: white;
+            border: none;
+            padding: 0.7rem 1.3rem;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            box-shadow: 0 4px 10px rgba(99, 102, 241, 0.3);
+            text-decoration: none;
+        }
+
+        .btn-download:hover {
+            background: var(--primary-indigo-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(99, 102, 241, 0.4);
+        }
+
+        .unit-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .unit-card {
+            background: rgba(15, 23, 42, 0.4);
+            border: 1px solid rgba(255,255,255,0.03);
+            border-radius: 10px;
+            padding: 1.5rem;
+            transition: border-color 0.25s;
+        }
+
+        .unit-card:hover {
+            border-color: rgba(99, 102, 241, 0.2);
+        }
+
+        .unit-card h5 {
+            margin: 0 0 0.8rem 0;
+            font-size: 1.15rem;
+            color: var(--primary-indigo);
+            font-weight: 600;
+        }
+
+        .unit-content {
+            font-size: 0.95rem;
+            line-height: 1.6;
+            color: #cbd5e1;
+            white-space: pre-line;
+        }
+
+        .nav-btn {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            width: 100%;
+            padding: 0.8rem 1rem;
+            background: transparent;
+            border: 1px solid transparent;
+            border-radius: 8px;
+            color: #94a3b8;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: left;
+            text-decoration: none;
+        }
+
+        .nav-btn:hover {
+            background: rgba(255,255,255,0.03);
+            color: white;
+        }
+
+        .nav-btn.active {
+            background: rgba(99, 102, 241, 0.1);
+            border-color: rgba(99, 102, 241, 0.2);
+            color: #818cf8;
+        }
+
+        .brand h2 {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: white;
+            margin: 0;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .empty-placeholder {
+            text-align: center;
+            padding: 4rem 2rem;
+            color: #64748b;
+        }
+
+        .empty-placeholder svg {
+            margin-bottom: 1.5rem;
+            opacity: 0.3;
+        }
+
+        /* Search highlights */
+        .search-results-header {
+            margin-bottom: 1.5rem;
+            font-size: 1.1rem;
+            color: #94a3b8;
+        }
+
+        .match-badge {
+            background: #1e293b;
+            color: #818cf8;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            border: 1px solid rgba(99, 102, 241, 0.2);
+        }
+    </style>
+</head>
+<body class="theme-dark">
+    <div class="syllabus-layout">
+        <!-- Sidebar Navigation -->
+        <aside class="syllabus-sidebar">
+            <div class="brand">
+                <span class="logo" style="color:var(--primary-indigo); font-size:1.5rem;">◆</span>
+                <h2>AI&DS Syllabus Hub</h2>
+            </div>
+
+            <nav style="display:flex; flex-direction:column; gap:0.5rem; margin-top:1.5rem;">
+                <a href="{{ url_for('index') }}" class="nav-btn">
+                    <span>←</span> Back to Chat
+                </a>
+                <a href="{{ url_for('study_dashboard') }}" class="nav-btn">
+                    <span>📚</span> Study Companion
+                </a>
+                <button class="nav-btn active">
+                    <span>📖</span> Syllabus Explorer
+                </button>
+            </nav>
+            
+            <div style="margin-top:auto; padding-top:1rem; border-top:1px solid rgba(255,255,255,0.05); font-size:0.8rem; color:#64748b;">
+                GCOEK AI&DS Branch Syllabus Retrieval System v1.0
+            </div>
+        </aside>
+
+        <!-- Main Content Workspace -->
+        <main class="syllabus-main">
+            <header class="study-header" style="margin-bottom:2.5rem;">
+                <h1 style="font-size:2.2rem; font-weight:800; background: linear-gradient(135deg, #ffffff, #94a3b8); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">AI & Data Science Curriculum</h1>
+                <p class="subtitle" style="color:#64748b;">Access official university branch syllabi and search module contents instantly.</p>
+            </header>
+
+            <!-- Search Area -->
+            <div class="search-container">
+                <span class="search-icon">🔍</span>
+                <input type="text" id="syllabusSearch" class="search-bar" placeholder="Search units, keywords, or subjects... (e.g. Machine Learning, DBMS, Semester 3)">
+            </div>
+
+            <!-- Main Interactive View -->
+            <div id="standardView">
+                <h2 style="font-size:1.3rem; margin-bottom:1.5rem; color:white;">Select Academic Semester</h2>
+                
+                <!-- Semester Selection Grid -->
+                <div class="semester-grid">
+                    {% for sem in semesters %}
+                    <div class="sem-card" id="semCard-{{ sem.number }}" onclick="selectSemester({{ sem.number }})">
+                        <h3>Sem {{ sem.number }}</h3>
+                        <p>{{ sem.name }}</p>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <div id="subjectSection" style="display:none; animation:fadeIn 0.3s ease;">
+                    <h2 style="font-size:1.3rem; margin-bottom:1.5rem; color:white;" id="subjectsTitle">Subjects in Semester</h2>
+                    <!-- Subjects in selected Semester Grid -->
+                    <div class="subject-grid" id="subjectGrid"></div>
+                </div>
+
+                <div id="syllabusDetailSection" style="display:none; margin-top:2rem;">
+                    <!-- Syllabus Details Mount -->
+                    <div class="syllabus-details-area" id="syllabusDetailsMount"></div>
+                </div>
+            </div>
+
+            <!-- Search Results View (hidden by default) -->
+            <div id="searchResultsView" style="display:none; animation:fadeIn 0.3s ease;">
+                <div class="search-results-header" id="searchResultsHeader">Found 0 matching results</div>
+                <div class="unit-list" id="searchResultsMount"></div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Frontend logic for Syllabus Explorer -->
+    <script>
+        // Seed subject and documents lists passed from Jinja
+        const subjectsData = [
+            {% for s in subjects %}
+            {
+                id: {{ s.id }},
+                name: "{{ s.name | escape }}",
+                code: "{{ s.code | escape }}",
+                credits: {{ s.credits }},
+                semester_num: {{ s.semester.number if s.semester else 0 }},
+                units: [
+                    {% for entry in s.syllabus_entries %}
+                    {
+                        unit_number: "{{ entry.unit_number or '' }}",
+                        unit_title: "{{ entry.unit_title | escape }}",
+                        content: `{{ entry.content | escape }}`
+                    },
+                    {% endfor %}
+                ],
+                document: {% if s.syllabus_entries and s.syllabus_entries[0].uploaded_document_id %}
+                    {
+                        id: {{ s.syllabus_entries[0].uploaded_document_id }},
+                        filename: "{{ s.syllabus_entries[0].document.filename | escape if s.syllabus_entries[0].document else 'Download PDF' }}"
+                    }
+                {% else %}
+                    null
+                {% endif %}
+            },
+            {% endfor %}
+        ];
+
+        let selectedSemester = null;
+        let selectedSubjectId = null;
+
+        function selectSemester(semNum) {
+            // Manage UI states
+            selectedSemester = semNum;
+            document.querySelectorAll('.sem-card').forEach(c => c.classList.remove('active'));
+            document.getElementById(`semCard-${semNum}`).classList.add('active');
+
+            // Hide syllabus detail initially
+            document.getElementById('syllabusDetailSection').style.display = 'none';
+
+            // Filter subjects in this semester
+            const filtered = subjectsData.filter(s => s.semester_num === semNum);
+            const grid = document.getElementById('subjectGrid');
+            grid.innerHTML = '';
+
+            document.getElementById('subjectsTitle').innerText = `Subjects in Semester ${semNum} (AI&DS)`;
+
+            if (filtered.length > 0) {
+                filtered.forEach(sub => {
+                    const card = document.createElement('div');
+                    card.className = 'subject-card';
+                    card.id = `subCard-${sub.id}`;
+                    card.onclick = () => selectSubject(sub.id);
+                    card.innerHTML = `
+                        <h4>${sub.name}</h4>
+                        <div class="subject-meta">
+                            <span>Code: ${sub.code}</span>
+                            <span>Credits: ${sub.credits}</span>
+                        </div>
+                    `;
+                    grid.appendChild(card);
+                });
+                document.getElementById('subjectSection').style.display = 'block';
+            } else {
+                grid.innerHTML = `<div class="empty-placeholder" style="grid-column: 1/-1;">No subjects uploaded for Semester ${semNum} yet.</div>`;
+                document.getElementById('subjectSection').style.display = 'block';
+            }
+        }
+
+        function selectSubject(subId) {
+            selectedSubjectId = subId;
+            document.querySelectorAll('.subject-card').forEach(c => c.classList.remove('active'));
+            const activeCard = document.getElementById(`subCard-${subId}`);
+            if (activeCard) activeCard.classList.add('active');
+
+            const sub = subjectsData.find(s => s.id === subId);
+            const mount = document.getElementById('syllabusDetailsMount');
+            mount.innerHTML = '';
+
+            if (!sub) return;
+
+            // Generate header
+            let downloadBtn = '';
+            if (sub.document) {
+                downloadBtn = `<a href="/api/syllabus/download/${sub.document.id}" class="btn-download" target="_blank">
+                    <svg style="width:1.2rem; height:1.2rem;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                    Download Syllabus PDF
+                </a>`;
+            } else {
+                downloadBtn = `<button class="btn-download" style="background:#475569; box-shadow:none; cursor:not-allowed;" disabled>No PDF Available</button>`;
+            }
+
+            let unitsHtml = '';
+            if (sub.units && sub.units.length > 0) {
+                sub.units.forEach(u => {
+                    unitsHtml += `
+                        <div class="unit-card">
+                            <h5>${u.unit_title || 'Unit ' + u.unit_number}</h5>
+                            <div class="unit-content">${u.content}</div>
+                        </div>
+                    `;
+                });
+            } else {
+                unitsHtml = `<div class="empty-placeholder">No structured syllabus syllabus units found in database. Ask GCOEK chatbot to retrieve standard curriculum details!</div>`;
+            }
+
+            mount.innerHTML = `
+                <div class="details-header">
+                    <div>
+                        <h2>${sub.name}</h2>
+                        <div style="display:flex; gap:1rem; font-size:0.9rem; color:#94a3b8;">
+                            <span>Subject Code: <strong>${sub.code}</strong></span>
+                            <span>|</span>
+                            <span>Academic Credits: <strong>${sub.credits}</strong></span>
+                        </div>
+                    </div>
+                    ${downloadBtn}
+                </div>
+                
+                <h3 style="font-size:1.3rem; margin-bottom:1.5rem; color:white; border-left: 4px solid var(--primary-indigo); padding-left: 0.75rem;">Syllabus Modules & Units</h3>
+                <div class="unit-list">
+                    ${unitsHtml}
+                </div>
+            `;
+
+            document.getElementById('syllabusDetailSection').style.display = 'block';
+            mount.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        // Live Search Handler
+        const searchInput = document.getElementById('syllabusSearch');
+        searchInput.addEventListener('input', (e) => {
+            const query = e.target.value.toLowerCase().trim();
+            const stdView = document.getElementById('standardView');
+            const searchView = document.getElementById('searchResultsView');
+            const resultsMount = document.getElementById('searchResultsMount');
+            const resultsHeader = document.getElementById('searchResultsHeader');
+
+            if (query === '') {
+                // Restore standard view
+                stdView.style.display = 'block';
+                searchView.style.display = 'none';
+                return;
+            }
+
+            // Hide standard view
+            stdView.style.display = 'none';
+            searchView.style.display = 'block';
+            resultsMount.innerHTML = '';
+
+            let results = [];
+
+            // Perform live matching
+            subjectsData.forEach(sub => {
+                // Match subject level
+                const subjectMatch = sub.name.toLowerCase().includes(query) || sub.code.toLowerCase().includes(query) || `semester ${sub.semester_num}`.includes(query) || `sem ${sub.semester_num}`.includes(query);
+                
+                sub.units.forEach(u => {
+                    const unitMatch = u.unit_title.toLowerCase().includes(query) || u.content.toLowerCase().includes(query);
+                    
+                    if (subjectMatch || unitMatch) {
+                        results.push({
+                            subject: sub,
+                            unit: u,
+                            relevance: (subjectMatch ? 2 : 0) + (u.unit_title.toLowerCase().includes(query) ? 3 : 0) + (u.content.toLowerCase().includes(query) ? 1 : 0)
+                        });
+                    }
+                });
+            });
+
+            // Sort by relevance
+            results.sort((a,b) => b.relevance - a.relevance);
+
+            resultsHeader.innerText = `Found ${results.length} matching syllabus segments for "${e.target.value}"`;
+
+            if (results.length > 0) {
+                results.forEach(res => {
+                    const card = document.createElement('div');
+                    card.className = 'unit-card';
+                    card.style.cursor = 'pointer';
+                    card.onclick = () => {
+                        // Clear search, select semester and subject
+                        searchInput.value = '';
+                        stdView.style.display = 'block';
+                        searchView.style.display = 'none';
+                        selectSemester(res.subject.semester_num);
+                        selectSubject(res.subject.id);
+                    };
+                    card.innerHTML = `
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem;">
+                            <span class="match-badge">Sem ${res.subject.semester_num} | ${res.subject.name} (${res.subject.code})</span>
+                            <span style="font-size:0.8rem; color:#64748b;">Click to view ➔</span>
+                        </div>
+                        <h5 style="margin:0 0 0.5rem 0;">${res.unit.unit_title}</h5>
+                        <div class="unit-content" style="max-height: 120px; overflow:hidden; text-overflow:ellipsis; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical;">${res.unit.content}</div>
+                    `;
+                    resultsMount.appendChild(card);
+                });
+            } else {
+                resultsMount.innerHTML = `<div class="empty-placeholder">No matching syllabus units found. Try re-phrasing your search terms.</div>`;
+            }
+        });
+    </script>
+</body>
+</html>

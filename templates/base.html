@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}GCOEK Virtual Assistant{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+    <!-- Load Inter Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome CDN for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand">GCOEK Assistant</div>
+        <div class="nav-links">
+            {% if current_user.is_authenticated %}
+                {% if current_user.role == 'admin' %}
+                <a href="{{ url_for('admin_dashboard') }}" class="nav-btn outline">Admin Dashboard</a>
+                {% endif %}
+                <a href="{{ url_for('index') }}" class="nav-btn outline">Chat</a>
+                <a href="{{ url_for('logout') }}" class="nav-btn outline" style="border-color:var(--danger); color:var(--danger);">Logout ({{ current_user.username }})</a>
+            {% else %}
+                <a href="{{ url_for('login_user_route') }}" class="nav-btn outline">Student Login</a>
+                <a href="{{ url_for('login_admin_route') }}" class="nav-btn outline" style="margin-left:5px; border-color:var(--danger); color:var(--danger);">Admin Portal</a>
+            {% endif %}
+        </div>
+    </nav>
+    <div class="content-wrapper">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="flash-messages">
+                    {% for category, message in messages %}
+                        <div class="flash {{ category }}">{{ message }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+        
+        {% block content %}{% endblock %}
+    </div>
+
+    <!-- Modern Authentication Interactions (Password Toggle, Strength Meter, Matching Checks) -->
+    <script src="{{ url_for('static', filename='auth.js') }}"></script>
+</body>
+</html>

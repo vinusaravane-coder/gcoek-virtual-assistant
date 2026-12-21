@@ -1,0 +1,372 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard - GCOEK{% endblock %}
+
+{% block content %}
+<div class="dashboard" style="max-width: 900px; margin: 2rem auto; background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(10px); padding: 2rem; border-radius: 12px; border: 1px solid rgba(0,0,0,0.1); box-shadow: 0 4px 6px rgba(0,0,0,0.05);">
+    <h1 style="border-bottom: 2px solid var(--primary); padding-bottom: 1rem; margin-bottom: 2rem;">System Dashboard</h1>
+    
+    <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5rem; margin-bottom: 3rem;">
+        <div style="background: var(--surface); padding: 1.5rem; border-radius: 8px; text-align: center; border: 1px solid var(--border);">
+            <h3 style="color: var(--text-muted); font-size: 0.9rem; text-transform: uppercase;">Total Users</h3>
+            <p style="font-size: 2.5rem; font-weight: 700; color: var(--primary); margin: 0.5rem 0;">{{ metrics.total_users }}</p>
+        </div>
+        <div style="background: var(--surface); padding: 1.5rem; border-radius: 8px; text-align: center; border: 1px solid var(--border);">
+            <h3 style="color: var(--text-muted); font-size: 0.9rem; text-transform: uppercase;">Total Messages</h3>
+            <p style="font-size: 2.5rem; font-weight: 700; color: var(--primary); margin: 0.5rem 0;">{{ metrics.total_messages }}</p>
+        </div>
+        <div style="background: var(--surface); padding: 1.5rem; border-radius: 8px; text-align: center; border: 1px solid var(--border);">
+            <h3 style="color: var(--text-muted); font-size: 0.9rem; text-transform: uppercase;">Open Tickets</h3>
+            <p style="font-size: 2.5rem; font-weight: 700; color: #f59e0b; margin: 0.5rem 0;">{{ tickets|length if tickets else 0 }}</p>
+        </div>
+        <div style="background: var(--surface); padding: 1.5rem; border-radius: 8px; text-align: center; border: 1px solid var(--border);">
+            <h3 style="color: var(--text-muted); font-size: 0.9rem; text-transform: uppercase;">Total Feedback</h3>
+            <p style="font-size: 2.5rem; font-weight: 700; color: var(--primary); margin: 0.5rem 0;">{{ metrics.total_feedback }}</p>
+        </div>
+    </div>
+
+    <h2 style="margin-bottom: 1rem;">Open Helpdesk Tickets</h2>
+    <div style="overflow-x: auto; margin-bottom: 3rem;">
+        <table style="width: 100%; border-collapse: collapse; background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+            <thead style="background: #fffbeb;">
+                <tr>
+                    <th style="padding: 1rem; text-align: left; border-bottom: 2px solid #fde68a;">ID</th>
+                    <th style="padding: 1rem; text-align: left; border-bottom: 2px solid #fde68a;">Student</th>
+                    <th style="padding: 1rem; text-align: left; border-bottom: 2px solid #fde68a;">Issue Description</th>
+                    <th style="padding: 1rem; text-align: left; border-bottom: 2px solid #fde68a;">Status</th>
+                    <th style="padding: 1rem; text-align: left; border-bottom: 2px solid #fde68a;">Date</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if tickets %}
+                    {% for t in tickets %}
+                    <tr style="border-bottom: 1px solid var(--border);">
+                        <td style="padding: 1rem;">#{{ t.id }}</td>
+                        <td style="padding: 1rem;">{{ t.user_id }}</td>
+                        <td style="padding: 1rem;">{{ t.description }}</td>
+                        <td style="padding: 1rem;"><span style="color: #d97706; font-weight: 600;">{{ t.status }}</span></td>
+                        <td style="padding: 1rem;">{{ t.timestamp.strftime('%Y-%m-%d') }}</td>
+                    </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr><td colspan="5" style="padding: 2rem; text-align: center; color: var(--text-muted);">No open tickets.</td></tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+
+    <h2 style="margin-bottom: 1rem;">GCOEK Website Scraper Pipeline</h2>
+    <div style="background: linear-gradient(135deg, #1e293b, #0f172a); color: white; padding: 2rem; border-radius: 12px; margin-bottom: 3rem; border: 1px solid rgba(255,255,255,0.1); box-shadow: 0 4px 15px rgba(0,0,0,0.15);">
+        <p style="font-size: 1rem; line-height: 1.5rem; opacity: 0.9; margin-bottom: 1.5rem;">
+            🔄 **Synchronize AI Knowledge Core with the Official College Website**<br>
+            Trigger the automatic crawler to extract admissions, fee structures, B.Tech departments, placement highlights, campus library, gymkhana facilities, and contacts directly from <strong>https://www.gcoekolhapur.ac.in/</strong>. It automatically parses text, chunk-indexes data, and updates dynamic FAQs in real-time.
+        </p>
+        <button id="btnRefreshScraper" onclick="refreshScraperData()" class="btn primary" style="background: #10a37f; border: none; font-weight: 600; padding: 0.8rem 1.5rem; display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+            ⚡ Trigger Website Scraper & Sync RAG
+        </button>
+        <div id="scraperLoader" style="display:none; margin-top: 1rem; align-items: center; gap: 0.75rem;">
+            <div style="width: 1.5rem; height: 1.5rem; border: 3px solid rgba(255,255,255,0.3); border-radius: 50%; border-top-color: white; animation: spin 1s ease-in-out infinite;"></div>
+            <span>Crawling GCOEK pages, structuring chunks, generating semantic FAQs... Please wait.</span>
+        </div>
+        <style>
+            @keyframes spin { to { transform: rotate(360deg); } }
+        </style>
+        <script>
+            async function refreshScraperData() {
+                const btn = document.getElementById('btnRefreshScraper');
+                const loader = document.getElementById('scraperLoader');
+                btn.disabled = true;
+                btn.style.opacity = '0.5';
+                loader.style.display = 'flex';
+                
+                try {
+                    const res = await fetch('/api/admin/refresh-site', { method: 'POST' });
+                    if(res.ok) {
+                        alert("Successfully scraped the GCOEK official portal and synchronized the AI RAG memory core!");
+                        location.reload();
+                    } else {
+                        alert("Synchronize pipeline failed. Using pre-cached high-fidelity structural data fallback.");
+                        location.reload();
+                    }
+                } catch(e) {
+                    alert("Scraper Pipeline error: " + e);
+                } finally {
+                    btn.disabled = false;
+                    btn.style.opacity = '1';
+                    loader.style.display = 'none';
+                }
+            }
+        </script>
+    </div>
+
+    <h2 style="margin-bottom: 1rem;">Knowledge Base (Document RAG)</h2>
+    <div style="background: #f8fafc; padding: 1.5rem; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 3rem;">
+
+        <div id="uploadForm">
+            <input type="text" id="docTitle" placeholder="Document Title (e.g. FY 2026 Timetable)" style="width: 100%; padding: 0.8rem; margin-bottom: 1rem; border-radius: 6px; border: 1px solid var(--border); shadow: inset 0 2px 4px rgba(0,0,0,0.05);">
+            <textarea id="docContent" rows="5" placeholder="Paste the text from official PDF/Notice here..." style="width: 100%; padding: 0.8rem; margin-bottom: 1rem; border-radius: 6px; border: 1px solid var(--border); resize: vertical;"></textarea>
+            <button onclick="uploadDoc()" class="btn primary">Index Document into AI Memory</button>
+        </div>
+        <script>
+            async function uploadDoc() {
+                const title = document.getElementById('docTitle').value;
+                const content = document.getElementById('docContent').value;
+                if(!content) return alert("Please paste some content");
+                const res = await fetch('/api/admin/upload-doc', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({filename: title, content: content})
+                });
+                if(res.ok) {
+                    alert("Document successfully indexed! Gemini can now answer questions about this.");
+                    location.reload();
+                } else {
+                    alert("Upload failed.");
+                }
+            }
+        </script>
+    </div>
+
+    <h2 style="margin-bottom: 1rem; margin-top: 3rem;">AI&DS Syllabus Management</h2>
+    <div style="background: #f8fafc; padding: 2rem; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 3rem; box-shadow: 0 4px 6px rgba(0,0,0,0.02);">
+        <p style="color: var(--text-muted); font-size: 0.95rem; margin-bottom: 1.5rem;">
+            📂 <strong>Upload, Manage, and Index official AI & Data Science (AI&DS) Branch Syllabus PDF Documents.</strong><br>
+            The system automatically parses the syllabus text, chunks it down module-by-module or unit-by-unit, and indexes it directly into the AI counselor's RAG knowledge base.
+        </p>
+
+        <form id="syllabusUploadForm" action="/api/admin/syllabus/upload" method="POST" enctype="multipart/form-data" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; margin-bottom: 2rem; background: white; padding: 1.5rem; border-radius: 8px; border: 1px solid #e2e8f0;">
+            <div>
+                <label style="display:block; font-size:0.85rem; font-weight:600; margin-bottom:0.4rem; color:#475569;">Semester</label>
+                <select name="semester_num" style="width:100%; padding:0.8rem; border-radius:6px; border:1px solid #cbd5e1;" required>
+                    <option value="1">Semester 1</option>
+                    <option value="2">Semester 2</option>
+                    <option value="3">Semester 3</option>
+                    <option value="4">Semester 4</option>
+                    <option value="5">Semester 5</option>
+                    <option value="6">Semester 6</option>
+                    <option value="7">Semester 7</option>
+                    <option value="8">Semester 8</option>
+                </select>
+            </div>
+            <div>
+                <label style="display:block; font-size:0.85rem; font-weight:600; margin-bottom:0.4rem; color:#475569;">Academic Year</label>
+                <input type="text" name="academic_year" placeholder="e.g. 2025-26" style="width:100%; padding:0.8rem; border-radius:6px; border:1px solid #cbd5e1;" required>
+            </div>
+            <div>
+                <label style="display:block; font-size:0.85rem; font-weight:600; margin-bottom:0.4rem; color:#475569;">Subject Name</label>
+                <input type="text" name="subject_name" placeholder="e.g. Machine Learning" style="width:100%; padding:0.8rem; border-radius:6px; border:1px solid #cbd5e1;" required>
+            </div>
+            <div>
+                <label style="display:block; font-size:0.85rem; font-weight:600; margin-bottom:0.4rem; color:#475569;">Subject Code</label>
+                <input type="text" name="subject_code" placeholder="e.g. PCC-CS301" style="width:100%; padding:0.8rem; border-radius:6px; border:1px solid #cbd5e1;" required>
+            </div>
+            <div style="grid-column: span 2;">
+                <label style="display:block; font-size:0.85rem; font-weight:600; margin-bottom:0.4rem; color:#475569;">Syllabus PDF File</label>
+                <input type="file" name="file" accept=".pdf" style="width:100%; padding:0.6rem; border-radius:6px; border:1px solid #cbd5e1; background:#f8fafc;" required>
+            </div>
+            <div style="grid-column: span 2; margin-top:0.5rem;">
+                <button type="submit" class="btn primary" style="background:#6366f1; border-color:#4f46e5; font-weight:600; width:100%;">⚡ Parse, Index & Save Syllabus Document</button>
+            </div>
+        </form>
+
+        <h3 style="font-size:1.1rem; margin-bottom:1rem; color:#1e293b;">Uploaded Syllabus Documents</h3>
+        <div style="overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse; background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.05); border: 1px solid #e2e8f0;">
+                <thead style="background: #f1f5f9;">
+                    <tr>
+                        <th style="padding: 0.8rem; text-align: left; font-size: 0.85rem; border-bottom: 2px solid #cbd5e1;">File</th>
+                        <th style="padding: 0.8rem; text-align: left; font-size: 0.85rem; border-bottom: 2px solid #cbd5e1;">Semester</th>
+                        <th style="padding: 0.8rem; text-align: left; font-size: 0.85rem; border-bottom: 2px solid #cbd5e1;">Subject (Code)</th>
+                        <th style="padding: 0.8rem; text-align: left; font-size: 0.85rem; border-bottom: 2px solid #cbd5e1;">Year</th>
+                        <th style="padding: 0.8rem; text-align: center; font-size: 0.85rem; border-bottom: 2px solid #cbd5e1;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="syllabusFilesMount">
+                    <tr><td colspan="5" style="padding:1.5rem; text-align:center; color:#94a3b8;">Loading documents...</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <script>
+            async function loadSyllabusDocs() {
+                try {
+                    const res = await fetch('/api/admin/syllabus/list');
+                    if (res.ok) {
+                        const data = await res.json();
+                        const mount = document.getElementById('syllabusFilesMount');
+                        mount.innerHTML = '';
+                        if (data.docs && data.docs.length > 0) {
+                            data.docs.forEach(d => {
+                                const tr = document.createElement('tr');
+                                tr.style.borderBottom = '1px solid #e2e8f0';
+                                tr.innerHTML = `
+                                    <td style="padding:0.8rem; font-size:0.9rem;">
+                                        <a href="/api/syllabus/download/${d.id}" target="_blank" style="color:#6366f1; text-decoration:none; font-weight:500;">📄 ${d.filename}</a>
+                                    </td>
+                                    <td style="padding:0.8rem; font-size:0.9rem;">Semester ${d.semester}</td>
+                                    <td style="padding:0.8rem; font-size:0.9rem; font-weight:600;">${d.subject_name} (${d.subject_code})</td>
+                                    <td style="padding:0.8rem; font-size:0.9rem;">${d.academic_year}</td>
+                                    <td style="padding:0.8rem; text-align:center; display:flex; justify-content:center; gap:0.5rem;">
+                                        <button onclick="reindexSyllabus(${d.id})" class="btn primary" style="background:#0f172a; padding:0.4rem 0.8rem; font-size:0.75rem;">Re-index</button>
+                                        <button onclick="deleteSyllabus(${d.id})" class="btn primary" style="background:#ef4444; border-color:#dc2626; padding:0.4rem 0.8rem; font-size:0.75rem;">Delete</button>
+                                    </td>
+                                `;
+                                mount.appendChild(tr);
+                            });
+                        } else {
+                            mount.innerHTML = `<tr><td colspan="5" style="padding:1.5rem; text-align:center; color:#94a3b8;">No syllabus documents uploaded yet.</td></tr>`;
+                        }
+                    }
+                } catch (e) {
+                    console.error("Error loading syllabus docs: ", e);
+                }
+            }
+
+            async function deleteSyllabus(docId) {
+                if(!confirm("Are you sure you want to delete this syllabus document and all its indexed modules? This action is irreversible.")) return;
+                try {
+                    const res = await fetch(`/api/admin/syllabus/delete/${docId}`, { method: 'POST' });
+                    if(res.ok) {
+                        alert("Syllabus document successfully deleted!");
+                        loadSyllabusDocs();
+                    } else {
+                        alert("Failed to delete syllabus.");
+                    }
+                } catch(e) {
+                    alert("Error: " + e);
+                }
+            }
+
+            async function reindexSyllabus(docId) {
+                try {
+                    const res = await fetch(`/api/admin/syllabus/reindex/${docId}`, { method: 'POST' });
+                    if(res.ok) {
+                        alert("Syllabus successfully re-parsed, unit-split, and re-indexed!");
+                        loadSyllabusDocs();
+                    } else {
+                        alert("Failed to re-index syllabus.");
+                    }
+                } catch(e) {
+                    alert("Error: " + e);
+                }
+            }
+
+            document.addEventListener('DOMContentLoaded', loadSyllabusDocs);
+        </script>
+    </div>
+
+    <h2 style="margin-bottom: 1rem;">Dynamic FAQs & Admission Info</h2>
+    <div style="background: #f8fafc; padding: 1.5rem; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 3rem;">
+        <div id="faqForm">
+            <select id="faqCategory" style="width: 100%; padding: 0.8rem; margin-bottom: 1rem; border-radius: 6px; border: 1px solid var(--border);">
+                <option value="Admission Process">Admission Process</option>
+                <option value="Fees & Scholarships">Fees & Scholarships</option>
+                <option value="Hostel & Campus">Hostel & Campus</option>
+                <option value="Placements & Branches">Placements & Branches</option>
+                <option value="CAP Rounds">CAP Rounds</option>
+            </select>
+            <input type="text" id="faqQuestion" placeholder="Question (e.g. How do I apply for Hostel?)" style="width: 100%; padding: 0.8rem; margin-bottom: 1rem; border-radius: 6px; border: 1px solid var(--border);">
+            <textarea id="faqAnswer" rows="4" placeholder="Answer..." style="width: 100%; padding: 0.8rem; margin-bottom: 1rem; border-radius: 6px; border: 1px solid var(--border); resize: vertical;"></textarea>
+            <button onclick="addFaq()" class="btn primary">Add FAQ to Database</button>
+        </div>
+        <script>
+            async function addFaq() {
+                const category = document.getElementById('faqCategory').value;
+                const question = document.getElementById('faqQuestion').value;
+                const answer = document.getElementById('faqAnswer').value;
+                if(!question || !answer) return alert("Please fill both question and answer");
+                const res = await fetch('/api/admin/faq', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({category, question, answer})
+                });
+                if(res.ok) {
+                    alert("FAQ added successfully!");
+                    document.getElementById('faqQuestion').value = '';
+                    document.getElementById('faqAnswer').value = '';
+                } else {
+                    alert("Failed to add FAQ.");
+                }
+            }
+        </script>
+    </div>
+
+    <h2 style="margin-bottom: 1rem;">Registered Students</h2>
+    <div style="overflow-x: auto; margin-bottom: 3rem;">
+        <table style="width: 100%; border-collapse: collapse; background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+            <thead style="background: var(--surface);">
+                <tr>
+                    <th style="padding: 1rem; text-align: left; border-bottom: 2px solid var(--border);">ID</th>
+                    <th style="padding: 1rem; text-align: left; border-bottom: 2px solid var(--border);">Username</th>
+                    <th style="padding: 1rem; text-align: left; border-bottom: 2px solid #fde68a;">FullName</th>
+                    <th style="padding: 1rem; text-align: left; border-bottom: 2px solid #fde68a;">Roll No.</th>
+                    <th style="padding: 1rem; text-align: left; border-bottom: 2px solid #fde68a;">Department</th>
+                    <th style="padding: 1rem; text-align: left; border-bottom: 2px solid #fde68a;">Year</th>
+                    <th style="padding: 1rem; text-align: left; border-bottom: 2px solid var(--border);">Role</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in users %}
+                <tr style="border-bottom: 1px solid var(--border);">
+                    <td style="padding: 1rem;">{{ u.id }}</td>
+                    <td style="padding: 1rem;">{{ u.username }}</td>
+                    <td style="padding: 1rem;">{{ u.display_name or '-' }}</td>
+                    <td style="padding: 1rem;">{{ u.roll_no or '-' }}</td>
+                    <td style="padding: 1rem;">{{ u.department or '-' }}</td>
+                    <td style="padding: 1rem;">{{ u.academic_year or '-' }}</td>
+                    <td style="padding: 1rem;">
+                        <span style="padding: 0.25rem 0.5rem; border-radius: 4px; font-size: 0.8rem; background: {% if u.role == 'admin' %}var(--danger){% else %}var(--primary){% endif %}; color: white;">
+                            {{ u.role | upper }}
+                        </span>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <h2 style="margin-bottom: 1rem;">Recent User Feedback</h2>
+    <div style="background: white; border-radius: 8px; padding: 1.5rem; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+        {% if feedbacks %}
+            <ul style="list-style: none; padding: 0; margin: 0;">
+                {% for fb in feedbacks %}
+                <li style="padding: 1rem; border-bottom: 1px solid var(--border); display: flex; align-items: start; gap: 1rem;">
+                    <div style="font-size: 1.5rem;">
+                        {% if fb.helpful %}👍{% elif fb.helpful == False %}👎{% else %}💬{% endif %}
+                    </div>
+                    <div style="flex: 1;">
+                        <span style="font-size: 0.8rem; color: var(--text-muted);">Session: {{ fb.session_id }}</span>
+                        <p style="margin: 0.5rem 0;">{{ fb.text or 'No distinct text provided.' }}</p>
+                        <span style="font-size: 0.8rem; color: var(--text-muted);">{{ fb.timestamp.strftime('%Y-%m-%d %H:%M') }} | User ID: {{ fb.user_id or 'Guest' }}</span>
+                    </div>
+                </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p style="color: var(--text-muted); text-align: center; padding: 2rem;">No feedback recorded yet.</p>
+        {% endif %}
+    </div>
+
+    <h2 style="margin-top: 3rem; margin-bottom: 1rem;">Monitor User Queries & FAQ Performance</h2>
+    <div style="background: white; border-radius: 8px; padding: 1.5rem; box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-bottom: 2rem;">
+        <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1rem;">ℹ️ Monitoring real-time student chats lets administrators detect what topics are asked about most frequently to optimize dynamic FAQs.</p>
+        {% if recent_queries %}
+            <ul style="list-style: none; padding: 0; margin: 0;">
+                {% for mq in recent_queries %}
+                <li style="padding: 0.8rem; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center;">
+                    <div style="flex: 1;">
+                        <span style="font-weight: 600; color: var(--primary);">"{{ mq.text }}"</span>
+                        <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.25rem;">
+                            Session: {{ mq.session_id }} | Source Core: <span style="background: #e2e8f0; color: #475569; padding: 1px 4px; border-radius: 3px;">{{ mq.source or 'aiml' }}</span>
+                        </div>
+                    </div>
+                    <span style="font-size: 0.8rem; color: var(--text-muted);">{{ mq.timestamp.strftime('%H:%M:%S') }}</span>
+                </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p style="color: var(--text-muted); text-align: center; padding: 2rem;">No user messages recorded yet.</p>
+        {% endif %}
+    </div>
+</div>
+
+{% endblock %}

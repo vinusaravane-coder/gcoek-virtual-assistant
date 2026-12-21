@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block title %}Student Login - GCOEK{% endblock %}
+
+{% block content %}
+<div class="auth-card" style="max-width: 400px;">
+    <div class="auth-header">
+        <h1>Student Login</h1>
+        <p>Access your GCOEK Assistant terminal</p>
+    </div>
+    
+    <form method="POST" action="{{ url_for('login_user_route') }}">
+        <div class="form-group">
+            <label for="username">Username</label>
+            <input type="text" id="username" name="username" required autofocus placeholder="e.g. jdoe123">
+        </div>
+        
+        <div class="form-group">
+            <label for="password">Password</label>
+            <div class="password-wrapper">
+                <input type="password" id="password" name="password" required placeholder="Enter password" class="password-input">
+                <button type="button" class="password-toggle-btn" aria-label="Toggle password visibility" tabindex="0">
+                    <i class="fa-regular fa-eye-slash"></i>
+                </button>
+            </div>
+        </div>
+        
+        <button type="submit" class="btn-block">Sign In</button>
+    </form>
+    
+    <div class="auth-footer">
+        <p>Don't have an account? <a href="{{ url_for('register') }}">Register here</a></p>
+    </div>
+</div>
+{% endblock %}

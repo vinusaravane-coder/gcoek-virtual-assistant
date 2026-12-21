@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GCOEK Study Companion</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='chat.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='study.css') }}" />
+</head>
+<body class="theme-dark">
+    <div class="app study-app">
+        <aside class="sidebar">
+            <div class="brand" style="margin-bottom: 2rem;">
+                <span class="logo">◆</span>
+                <h2>Study Companion</h2>
+            </div>
+            
+            <nav class="study-nav">
+                <button class="btn secondary nav-btn active" data-tab="dashboard">Dashboard</button>
+                <button class="btn secondary nav-btn" data-tab="planner">Study Planner</button>
+                <button class="btn secondary nav-btn" data-tab="notes">PDF Notes</button>
+                <button class="btn secondary nav-btn" data-tab="quiz">Quizzes & MCQ</button>
+                <button class="btn secondary nav-btn" data-tab="viva">Viva Prep</button>
+            </nav>
+
+            <div style="margin-top: auto;">
+                <a href="{{ url_for('index') }}" class="btn secondary" style="width: 100%;">← Back to Chat</a>
+            </div>
+        </aside>
+
+        <main class="main study-main">
+            <!-- Dashboard Tab -->
+            <section id="tab-dashboard" class="tab-pane active">
+                <header class="study-header">
+                    <h1>Welcome, {{ current_user.display_name or current_user.username }}</h1>
+                    <p class="subtitle">Here is your academic progress.</p>
+                </header>
+
+                <div class="dashboard-grid">
+                    <div class="card">
+                        <h3>Weak Topics Detected</h3>
+                        {% if weak_topics %}
+                        <ul class="weak-topics-list">
+                            {% for wt in weak_topics %}
+                            <li>{{ wt.topic }} <span class="hint">Needs review</span></li>
+                            {% endfor %}
+                        </ul>
+                        {% else %}
+                        <p class="muted-text">No weak topics detected yet. Keep taking quizzes!</p>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="card">
+                        <h3>Recent Quiz Scores</h3>
+                        {% if quizzes %}
+                        <ul class="quiz-history">
+                            {% for q in quizzes[:5] %}
+                            <li>
+                                <span>{{ q.topic }}</span>
+                                <div class="progress-bar-bg">
+                                    <div class="progress-bar-fill" style="width: {{ (q.score / q.total) * 100 }}%"></div>
+                                </div>
+                                <span>{{ q.score }}/{{ q.total }}</span>
+                            </li>
+                            {% endfor %}
+                        </ul>
+                        {% else %}
+                        <p class="muted-text">No quizzes taken recently.</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </section>
+
+            <!-- Study Planner Tab -->
+            <section id="tab-planner" class="tab-pane">
+                <header class="study-header">
+                    <h1>AI Study Planner</h1>
+                    <p class="subtitle">Generate a custom schedule for your exams.</p>
+                </header>
+                
+                <div class="card action-card">
+                    <form id="planForm">
+                        <input type="text" id="planTopic" placeholder="e.g. Database Management Systems" required>
+                        <input type="number" id="planDays" placeholder="Days (e.g. 7)" min="1" max="30" value="7" required>
+                        <button type="submit" class="btn primary" id="btnGeneratePlan">Generate Plan</button>
+                    </form>
+                </div>
+                
+                <div id="planResult" class="result-area"></div>
+                
+                <div class="card saved-plans">
+                    <h3>Saved Study Schedules</h3>
+                    {% if plans %}
+                    <div style="display:flex; flex-direction:column; gap:1.5rem;">
+                        {% for p in plans %}
+                        <div class="plan-card" style="border: 1px solid var(--border); padding:1.5rem; border-radius:12px; background:var(--bot-bg);">
+                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem; border-bottom:1px solid var(--border); padding-bottom:0.75rem;">
+                                <h4 style="margin:0; font-size:1.2rem; color:var(--accent);">{{ p.topic }} ({{ p.days }} Days)</h4>
+                                <span style="font-size:0.8rem; color:var(--muted);">Created: {{ p.created_at.strftime('%Y-%m-%d') }}</span>
+                            </div>
+                            
+                            {% if p.plan_data.priorities %}
+                            <div class="plan-meta-section" style="margin-bottom:1rem;">
+                                <strong>🎯 Topic Priorities:</strong>
+                                <ul style="margin:0.25rem 0 0.5rem 0; padding-left:1.25rem; font-size:0.9rem; color:var(--text);">
+                                    {% for pri in p.plan_data.priorities %}
+                                    <li>{{ pri }}</li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                            {% endif %}
+
+                            {% if p.plan_data.revision_reminders %}
+                            <div class="plan-meta-section" style="margin-bottom:1rem;">
+                                <strong>⏰ Revision Reminders:</strong>
+                                <ul style="margin:0.25rem 0 0.5rem 0; padding-left:1.25rem; font-size:0.9rem; color:var(--text);">
+                                    {% for rem in p.plan_data.revision_reminders %}
+                                    <li>{{ rem }}</li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                            {% endif %}
+
+                            {% if p.plan_data.break_suggestions %}
+                            <div class="plan-meta-section" style="margin-bottom:1.5rem;">
+                                <strong>🧘 AI Break & Wellness Tips:</strong>
+                                <ul style="margin:0.25rem 0 0.5rem 0; padding-left:1.25rem; font-size:0.9rem; color:var(--text);">
+                                    {% for brk in p.plan_data.break_suggestions %}
+                                    <li>{{ brk }}</li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                            {% endif %}
+
+                            <div class="days-timeline" style="display:flex; flex-direction:column; gap:1rem;">
+                                <strong>📅 Daily Breakdown & Tasks:</strong>
+                                {% for d in p.plan_data.days %}
+                                <div class="timeline-day" style="background:var(--bg); padding:1rem; border-radius:8px; border:1px solid var(--border);">
+                                    <h5 style="margin:0 0 0.5rem 0; color:var(--accent);">Day {{ d.day }}</h5>
+                                    
+                                    {% if d.topics is string %}
+                                        <p style="margin:0 0 0.5rem 0; font-size:0.85rem; color:var(--muted);"><strong>Topics:</strong> {{ d.topics }}</p>
+                                    {% elif d.topics is iterable %}
+                                        <p style="margin:0 0 0.5rem 0; font-size:0.85rem; color:var(--muted);"><strong>Topics:</strong> {{ d.topics | join(', ') }}</p>
+                                    {% else %}
+                                        <p style="margin:0 0 0.5rem 0; font-size:0.85rem; color:var(--muted);"><strong>Topics:</strong> {{ d.topics }}</p>
+                                    {% endif %}
+
+                                    <div class="timeline-tasks" style="display:flex; flex-direction:column; gap:0.4rem; margin-top: 0.5rem;">
+                                        {% for act in d.activities %}
+                                        <label style="display:flex; align-items:center; gap:0.5rem; font-size:0.85rem; cursor:pointer;">
+                                            <input type="checkbox" class="task-checkbox" data-plan-id="{{ p.id }}" data-day="{{ d.day }}" data-index="{{ loop.index }}" onchange="syncTaskCheckbox(this)">
+                                            <span>{{ act }}</span>
+                                        </label>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                            
+                            <div class="plan-progress" style="margin-top:1.5rem; display:flex; align-items:center; gap:1rem;">
+                                <div class="progress-bar-bg" style="height:8px; background:rgba(255,255,255,0.1); border-radius:4px; overflow:hidden; flex:1; margin:0;">
+                                    <div class="progress-bar-fill" id="progress-fill-{{ p.id }}" style="height:100%; background:var(--accent); width:0%; transition:width 0.4s ease;"></div>
+                                </div>
+                                <span style="font-size:0.85rem; font-weight:600; color:var(--accent);" id="progress-text-{{ p.id }}">0% Complete</span>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <p class="muted-text">No study schedules generated yet.</p>
+                    {% endif %}
+                </div>
+            </section>
+
+            <!-- PDF Notes Tab -->
+            <section id="tab-notes" class="tab-pane">
+                <header class="study-header">
+                    <h1>PDF Summarization</h1>
+                    <p class="subtitle">Upload lecture notes for instant AI summaries.</p>
+                </header>
+                
+                <div class="card action-card">
+                    <form id="uploadForm" enctype="multipart/form-data">
+                        <input type="file" id="pdfFile" accept=".pdf" required>
+                        <button type="submit" class="btn primary" id="btnUploadPdf">Summarize PDF</button>
+                    </form>
+                </div>
+                
+                <div id="pdfResult" class="result-area"></div>
+                
+                <div class="card saved-notes">
+                    <h3>Summarized Notes</h3>
+                    {% for n in notes %}
+                    <details>
+                        <summary>{{ n.filename }} - {{ n.created_at.strftime('%Y-%m-%d') }}</summary>
+                        <div class="summary-text">{{ n.summary }}</div>
+                    </details>
+                    {% endfor %}
+                </div>
+            </section>
+
+            <!-- Quiz Tab -->
+            <section id="tab-quiz" class="tab-pane">
+                <header class="study-header">
+                    <h1>MCQ Generator</h1>
+                    <p class="subtitle">Test your knowledge dynamically.</p>
+                </header>
+                
+                <div class="card action-card">
+                    <form id="quizForm">
+                        <input type="text" id="quizTopic" placeholder="e.g. Automata Theory" required>
+                        <select id="quizDifficulty">
+                            <option value="easy">Easy</option>
+                            <option value="medium" selected>Medium</option>
+                            <option value="hard">Hard</option>
+                        </select>
+                        <button type="submit" class="btn primary" id="btnGenerateQuiz">Generate Quiz</button>
+                    </form>
+                </div>
+                
+                <div id="quizResult" class="result-area"></div>
+            </section>
+
+            <!-- Viva Tab -->
+            <section id="tab-viva" class="tab-pane">
+                <header class="study-header">
+                    <h1>Viva Preparation</h1>
+                    <p class="subtitle">Get ready for oral exams and interviews.</p>
+                </header>
+                
+                <div class="card action-card">
+                    <form id="vivaForm">
+                        <input type="text" id="vivaTopic" placeholder="e.g. Operating Systems" required>
+                        <button type="submit" class="btn primary" id="btnGenerateViva">Generate Questions</button>
+                    </form>
+                </div>
+                
+                <div id="vivaResult" class="result-area"></div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Inject JSON parser script -->
+    <script src="{{ url_for('static', filename='study.js') }}"></script>
+</body>
+</html>

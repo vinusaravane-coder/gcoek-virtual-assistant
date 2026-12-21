@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Panel - GCOEK{% endblock %}
+
+{% block content %}
+<div class="auth-card" style="max-width: 400px; border-top: 4px solid var(--danger);">
+    <div class="auth-header">
+        <h1 style="color:var(--danger);">Admin Portal</h1>
+        <p>Restricted access for system administrators</p>
+    </div>
+    
+    <form method="POST" action="{{ url_for('login_admin_route') }}">
+        <div class="form-group">
+            <label for="username">Admin ID</label>
+            <input type="text" id="username" name="username" required autofocus placeholder="Administrator Username">
+        </div>
+        
+        <div class="form-group">
+            <label for="password">Security Key</label>
+            <div class="password-wrapper">
+                <input type="password" id="password" name="password" required placeholder="Enter administrative password" class="password-input">
+                <button type="button" class="password-toggle-btn" aria-label="Toggle password visibility" tabindex="0">
+                    <i class="fa-regular fa-eye-slash"></i>
+                </button>
+            </div>
+        </div>
+        
+        <button type="submit" class="btn-block" style="background:var(--danger);">Authenticate Admin</button>
+    </form>
+    
+    <div class="auth-footer">
+        <p>Not an administrator? <a href="{{ url_for('login_user_route') }}">Return to student screen</a></p>
+    </div>
+</div>
+{% endblock %}
